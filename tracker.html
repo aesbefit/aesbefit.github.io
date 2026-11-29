@@ -794,13 +794,29 @@
   const todayISO = () => new Date().toISOString().split('T')[0];
   // короткий ввод даты: «7.7» → текущий год, «07.07.26» → 2026; хранится как ГГГГ-ММ-ДД
   function parseShortDate(str) {
-    const p = String(str || '').split(/[^0-9]+/).filter(Boolean);
-    if (p.length < 2) return '';
-    let d = parseInt(p[0], 10), m = parseInt(p[1], 10);
-    let y = p[2] != null ? parseInt(p[2], 10) : new Date().getFullYear();
-    if (y < 100) y += 2000;
-    if (!(d >= 1 && d <= 31 && m >= 1 && m <= 12 && y >= 2000 && y <= 2100)) return '';
-    return y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+    const value = String(str || '').trim();
+    const iso = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    let parts = value.split(/[^0-9]+/).filter(Boolean);
+    if (iso) parts = [iso[3], iso[2], iso[1]];
+    else if (/^(\d{4}|\d{6}|\d{8})$/.test(value)) {
+      parts = [value.slice(0, 2), value.slice(2, 4)];
+      if (value.length > 4) parts.push(value.slice(4));
+    }
+    if (parts.length < 2 || parts.length > 3) return '';
+    const day = Number(parts[0]), month = Number(parts[1]);
+    let year = parts[2] != null ? Number(parts[2]) : new Date().getFullYear();
+    if (year < 100) year += 2000;
+    if (!(day >= 1 && day <= 31 && month >= 1 && month <= 12 && year >= 2000 && year <= 2100)) return '';
+    const date = new Date(year, month - 1, day);
+    if (date.getDate() !== day || date.getMonth() !== month - 1) return '';
+    return year + '-' + String(month).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+  }
+  function readSessionDate(input) {
+    const date = parseShortDate(input.value);
+    const invalid = input.value.trim() !== '' && !date;
+    input.setCustomValidity(invalid ? 'Введите дату, например 29.11.26 или 291126.' : '');
+    if (invalid) { input.reportValidity(); return null; }
+    return date;
   }
   function shortDate(iso) {
     if (!iso) return '';
@@ -1204,11 +1220,13 @@
     const sub0 = (rec0.subs || []).find(s => s.id === subId); if (!sub0) return;
     const cur = sub0.sessions[idx];
     // берём дату ПРЯМО из поля — вдруг change ещё не успел сохранить (иначе подставится сегодня)
-    let typed = '';
-    document.querySelectorAll('#cmSubsArea .sess-date').forEach(inp => { if (inp.dataset.sub === subId && +inp.dataset.idx === idx) typed = parseShortDate(inp.value); });
-    const dateUse = typed || cur.date || '';
+    let dateUse = cur.date || '';
+    document.querySelectorAll('#cmSubsArea .sess-date').forEach(inp => {
+      if (inp.dataset.sub === subId && +inp.dataset.idx === idx) dateUse = readSessionDate(inp);
+    });
+    if (dateUse === null) return;
     let next;
-    if (cur.s === val) next = { s: '', date: typed || cur.date || '', note: '' };
+    if (cur.s === val) next = { s: '', date: dateUse, note: '' };
     else if (val === 'done') next = { s: 'done', date: dateUse, note: '' };
     else if (val === 'miss') {
       const r = prompt('Почему занятия не было? (можно оставить пустым)', cur.note || '');
@@ -1370,7 +1388,10 @@
   document.addEventListener('change', e => {
     if (e.target.id === 'cmNote' && modalKey) { cliMutate(() => {}); return; }
     if (e.target.dataset && e.target.dataset.cliAct === 'sessdate') {
-      setSessionDate(e.target.dataset.sub, +e.target.dataset.idx, parseShortDate(e.target.value));
+      const date = readSessionDate(e.target);
+      if (date === null) return;
+      setSessionDate(e.target.dataset.sub, +e.target.dataset.idx, date);
+      e.target.value = shortDate(date);
     }
   });
   // Enter в поле даты занятия = сохранить (снимаем фокус → сработает change)
