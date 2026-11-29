@@ -821,8 +821,8 @@
     });
   });
 
-  $('pDate').value = todayISO();
-  $('aDate').value = todayISO();
+  $('pDate').value = '';
+  $('aDate').value = '';
 
   /* ================= СВОЙ ВАРИАНТ УСЛУГИ ================= */
   const serviceSel = $('pService'), customWrap = $('pCustomWrap'), customInput = $('pCustom');
@@ -973,7 +973,7 @@
   function resetPayForm() {
     payEditId = null;
     $('paymentForm').reset();
-    $('pDate').value = todayISO();
+    $('pDate').value = '';
     customWrap.classList.remove('show'); customInput.required = false;
     $('pFormH').textContent = '➕ Добавить оплату';
     $('pSubmit').textContent = 'Добавить запись';
@@ -993,7 +993,7 @@
       customWrap.classList.add('show'); customInput.required = true; customInput.value = p.service || '';
     }
     $('pAmount').value = p.amount || '';
-    $('pDate').value = p.date || todayISO();
+    $('pDate').value = p.date || '';
     $('pNotes').value = p.notes || '';
     $('pFormH').textContent = '✏️ Редактирую оплату — ' + (p.name || '');
     $('pSubmit').textContent = '💾 Сохранить';
@@ -1100,7 +1100,7 @@
     $('cmTitle').textContent = name;
     $('cmNote').value = rec.note || '';
     $('cmSubTitle').value = ''; $('cmSubCount').value = '';
-    $('caDate').value = shortDate(todayISO()); $('caStatus').value = 'yes'; $('caNote').value = '';
+    $('caDate').value = ''; $('caStatus').value = 'yes'; $('caNote').value = '';
     renderCmSubs();
     renderCmActions();
     $('clientModal').classList.add('show');
@@ -1124,9 +1124,10 @@
   }
   function addVisit() {
     if (!modalName) return;
-    const date = parseShortDate($('caDate').value) || todayISO();
+    const date = parseShortDate($('caDate').value);
+    if (!date) { alert('Укажите дату посещения, например 07.07.26.'); $('caDate').focus(); return; }
     attStore.add({ name: modalName, date, status: $('caStatus').value, notes: $('caNote').value.trim() });
-    $('caDate').value = shortDate(todayISO()); $('caStatus').value = 'yes'; $('caNote').value = '';
+    $('caDate').value = ''; $('caStatus').value = 'yes'; $('caNote').value = '';
   }
   function closeClientModal() { $('clientModal').classList.remove('show'); modalKey = null; modalName = ''; }
   function sessionRow(subId, i, s) {
@@ -1150,7 +1151,7 @@
     if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'SELECT' || ae.tagName === 'TEXTAREA') && ae.closest && (ae.closest('#cmSubsArea') || ae.closest('#cmAttArea'))) return;
     const rec = getCli(modalKey) || { name: modalName, note: '', subs: [] };
     $('cmSubsArea').innerHTML = (rec.subs && rec.subs.length)
-      ? rec.subs.map(sub => {
+      ? [...rec.subs].reverse().map(sub => {
           const done = sub.sessions.filter(s => s.s === 'done').length;
           const rows = sub.sessions.map((s, i) => sessionRow(sub.id, i, s)).join('');
           return `<div class="sub-card"><div class="sub-head"><b>${esc(sub.title)}</b><span class="sub-prog">${done}/${sub.total}</span><button class="btn-del" data-cli-act="delsub" data-sub="${esc(sub.id)}" title="Удалить абонемент">🗑️</button></div>${rows}<button class="add-sess" data-cli-act="addsess" data-sub="${esc(sub.id)}">➕ Добавить занятие</button></div>`;
@@ -1205,7 +1206,7 @@
     // берём дату ПРЯМО из поля — вдруг change ещё не успел сохранить (иначе подставится сегодня)
     let typed = '';
     document.querySelectorAll('#cmSubsArea .sess-date').forEach(inp => { if (inp.dataset.sub === subId && +inp.dataset.idx === idx) typed = parseShortDate(inp.value); });
-    const dateUse = typed || cur.date || todayISO();
+    const dateUse = typed || cur.date || '';
     let next;
     if (cur.s === val) next = { s: '', date: typed || cur.date || '', note: '' };
     else if (val === 'done') next = { s: 'done', date: dateUse, note: '' };
@@ -1232,7 +1233,7 @@
   function resetAttForm() {
     attEditId = null;
     $('attForm').reset();
-    $('aDate').value = todayISO();
+    $('aDate').value = '';
     $('aYes').checked = true;
     $('aFormH').textContent = '➕ Отметить занятие';
     $('aSubmit').textContent = 'Добавить запись';
@@ -1243,7 +1244,7 @@
     closeClientModal();
     attEditId = id;
     $('aName').value = a.name || '';
-    $('aDate').value = a.date || todayISO();
+    $('aDate').value = a.date || '';
     (a.status === 'no' ? $('aNo') : $('aYes')).checked = true;
     $('aNotes').value = a.notes || '';
     $('aFormH').textContent = '✏️ Редактирую — ' + (a.name || '');
