@@ -721,10 +721,11 @@ html.male.red { background:#0B0304; }   /* фон под статус-баром
 .trainer-metrics dd { margin-top:2px; font-size:13px; line-height:1.35; font-weight:700; overflow-wrap:anywhere; }
 .trainer-metrics dd small { display:block; margin-top:2px; color:var(--text-2); font-size:11.5px; font-weight:400; }
 .trainer-feed { list-style:none; display:grid; gap:5px; }
-.trainer-feed-entry { width:100%; display:grid; grid-template-columns:1fr auto; gap:4px 10px; padding:8px 10px; border:1px solid var(--border); border-radius:11px; background:var(--tint-soft); color:var(--text); font:inherit; font-size:12px; line-height:1.35; text-align:left; cursor:pointer; }
-.trainer-feed-entry:hover, .trainer-person-name:hover { background:var(--tint); }
+.trainer-feed-entry { width:100%; display:grid; grid-template-columns:1fr auto; gap:4px 10px; padding:8px 10px; border:1px solid var(--border); border-radius:11px; background:var(--tint-soft); color:var(--text); font-size:12px; line-height:1.35; }
+.trainer-person-name:hover { background:var(--tint); }
 .trainer-feed-entry strong { min-width:0; overflow-wrap:anywhere; }
 .trainer-feed-entry time { color:var(--text-2); font-size:11px; text-align:right; }
+.trainer-feed-value { grid-column:1 / -1; color:var(--text); font-size:13px; font-weight:600; white-space:pre-wrap; overflow-wrap:anywhere; }
 .trainer-feed-detail { grid-column:1 / -1; }
 .trainer-feed-more { width:100%; margin-top:9px; }
 
@@ -1165,7 +1166,7 @@ html.male.red { background:#0B0304; }   /* фон под статус-баром
    Вставьте сюда конфиг из Firebase Console вместо пустого объекта:
    const FIREBASE_CONFIG = { apiKey:"...", authDomain:"...", projectId:"...", ... };
    =========================================================== */
-const APP_VERSION = 'v73';
+const APP_VERSION = 'v74';
 // id базы Firestore. Если в Firebase Console база называется (default) — поставьте '(default)'.
 // У вас база называется 'default', поэтому так:
 const FIRESTORE_DB_ID = 'default';
@@ -4803,37 +4804,60 @@ function trainerSummaryProfile(profile, logs, start, end) {
   return `<dl class="trainer-metrics">${metrics}</dl>`;
 }
 
+function trainerFeedNumber(value, unit) {
+  const number = trainerValue(value);
+  return number === null ? '' : `${trainerNumber.format(number)}${unit}`;
+}
+
+function trainerFeedFields(entry, fields, labels = {}) {
+  return fields.map(field => {
+    const value = trainerFeedNumber(entry[field.key], ` ${field.unit}`);
+    return value ? `${labels[field.key] || field.label} ${value}` : '';
+  }).filter(Boolean).join(' · ');
+}
+
 function trainerOverviewFeed(roster) {
   const events = [];
   for (const person of roster) {
     const data = trainerOverview.clients.get(person.token);
     const profile = data?.profile || {};
     const logs = data?.logs || [];
-    const push = (entry, name, tab) => {
+    const push = (entry, name, value) => {
       if (!entry || entry.createdByTrainer || !trainerDate(entry.date)) return;
       const createdAt = Number(entry.createdAt);
       const timestamp = Number.isFinite(createdAt) && createdAt > 0 && Number.isFinite(new Date(createdAt).getTime()) ? createdAt : null;
       const sortAt = timestamp ?? new Date(`${entry.date}T00:00:00`).getTime();
-      events.push({ person, name, tab, date: entry.date, timestamp, sortAt });
+      events.push({ person, name, value, date: entry.date, timestamp, sortAt });
     };
     const groups = [
-      [trainerList(profile, 'steps'), 'Запись о шагах', 'steps'],
-      [trainerSleep(profile, logs), 'Запись о сне', 'sleep'],
-      [trainerList(profile, 'nutrition').filter(entry => entry && NUTRITION_FIELDS.some(field => trainerValue(entry[field.key]) !== null)), 'Запись КБЖУ', 'nutrition'],
-      [trainerList(profile, 'mood'), 'Отметка настроения', 'mood'],
-      [trainerList(profile, 'measurements'), 'Замеры', 'measures'],
-      [trainerList(profile, 'sick'), 'Отметка о болезни', 'home']
+      [trainerList(profile, 'steps'), 'Запись о шагах', entry => trainerFeedNumber(entry.count, ' шагов')],
+      [trainerSleep(profile, logs), 'Запись о сне', entry => trainerFeedNumber(entry.hours, ' ч')],
+      [trainerList(profile, 'nutrition'), 'Запись КБЖУ', entry => trainerFeedFields(entry, NUTRITION_FIELDS, { protein: 'Б', fat: 'Ж', carbs: 'У' })],
+      [trainerList(profile, 'mood'), 'Отметка настроения', entry => trainerFeedNumber(entry.score, '/10')],
+      [trainerList(profile, 'measurements'), 'Замеры', entry => trainerFeedFields(entry, MEASURE_FIELDS)],
+      [trainerList(profile, 'sick'), 'Отметка о болезни', entry => entry.symptoms]
     ];
-    groups.forEach(([entries, name, tab]) => entries.forEach(entry => push(entry, name, tab)));
+    groups.forEach(([entries, name, readValue]) => entries.filter(Boolean).forEach(entry => {
+      const value = readValue(entry);
+      if (value || name !== 'Запись КБЖУ') push(entry, name, value);
+    }));
     if (profile.gender !== 'm') {
       const sources = new Map(trainerList(profile, 'periodEntrySources').map(entry => [entry.date, entry]));
       new Set(trainerList(profile, 'periods')).forEach(date => {
-        push({ ...sources.get(date), date }, 'Отметка цикла', 'cycle');
+        push({ ...sources.get(date), date }, 'Отметка цикла', 'Месячные');
       });
     }
     logs.forEach(log => {
-      const name = log.logType === 'diary' ? 'Заметка о дне' : log.logType === 'cardio' || (!isStrengthLog(log) && log.cardio?.type) ? 'Кардио' : 'Тренировка';
-      push(log, name, 'journal');
+      const cardio = log.cardio || {};
+      const hasCardio = cardio.type || cardio.duration || cardio.distance || cardio.pulse;
+      if (log.logType === 'cardio' || (!isStrengthLog(log) && hasCardio)) {
+        const summary = [cardio.type, cardio.duration, cardio.distance, cardio.pulse ? `Пульс ${cardio.pulse}` : ''].filter(Boolean).join(' · ');
+        push(log, 'Кардио', summary);
+      } else if (log.logType === 'diary' || (!isStrengthLog(log) && log.logType !== 'workout')) {
+        push(log, 'Заметка о дне', log.comment);
+      } else {
+        push(log, 'Запись о тренировке', log.workoutTitle);
+      }
     });
   }
   return events.sort((a, b) => b.sortAt - a.sortAt);
@@ -4869,9 +4893,10 @@ function drawTrainerOverview() {
         const published = event.timestamp ? new Date(event.timestamp) : null;
         const when = published ? `${fmtDate(isoOf(published))} · ${trainerTime.format(published)}` : fmtDate(event.date);
         const detail = published ? `За ${fmtDate(event.date)}` : 'Дата записи в дневнике';
-        return `<li><button type="button" class="trainer-feed-entry" data-person="${esc(event.person.token)}" data-view="${event.tab}">
+        return `<li class="trainer-feed-entry" tabindex="-1">
           <strong>${esc(event.person.name)} · ${event.name}</strong><time datetime="${published ? published.toISOString() : event.date}">${esc(when)}</time>
-          <span class="trainer-feed-detail">${esc(detail)}</span></button></li>`;
+          ${event.value ? `<div class="trainer-feed-value">${esc(event.value)}</div>` : ''}
+          <span class="trainer-feed-detail">${esc(detail)}</span></li>`;
       }).join('')}</ul>`;
       if (feed.length > trainerOverview.limit) html += '<button type="button" class="btn btn-ghost trainer-feed-more" id="trainerFeedMore">Ещё записи</button>';
     }
@@ -4913,7 +4938,6 @@ $('trainerOverviewData').addEventListener('click', async event => {
   if (!button || !S.isTrainer) return;
   try {
     if (S.clientToken !== button.dataset.person) await openClientT(button.dataset.person);
-    if (button.dataset.view && S.clientToken === button.dataset.person) setTab(button.dataset.view);
   } catch (error) {
     console.error(error);
     toast('Не удалось открыть карточку');
