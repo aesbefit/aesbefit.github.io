@@ -677,6 +677,57 @@ html.male.red { background:#0B0304; }   /* фон под статус-баром
 :root.male.blue #tabBody .sc-bar { background:#D6E4FB; }
 :root.male.blue .plan.y { background:#CFE0FB; } :root.male.blue .plan.b { background:#BFD6F8; }
 :root.male.blue .plan.p { background:#D8E5FC; } :root.male.blue .plan.g { background:#C7DDF7; }
+.header-tools { display:flex; align-items:center; gap:8px; flex-shrink:0; }
+.logo > div:last-child { min-width:0; }
+.trainer-trigger { background:var(--tint); border:1px solid var(--tint-bd); color:var(--accent-ink); }
+.trainer-trigger[aria-expanded="true"] { border-color:var(--accent); }
+.trainer-trigger[hidden], .trainer-panel[hidden], .trainer-range[hidden] { display:none; }
+.trainer-panel {
+  position:absolute; top:calc(100% + 6px); right:12px; width:min(430px, calc(100vw - 24px));
+  max-height:55vh; max-height:55dvh; display:flex; flex-direction:column; overflow:hidden;
+  background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:18px;
+  box-shadow:0 12px 42px rgba(22,18,48,.24); isolation:isolate;
+}
+@media (min-width: 1160px) {
+  .trainer-panel { top:calc(env(safe-area-inset-top) + 12px); left:calc(100% + 10px); right:auto;
+    width:min(420px, calc((100vw - 500px) / 2 - 22px)); max-height:calc(100dvh - 26px); }
+}
+@media (max-width: 430px) {
+  .header-tools, .header-tools .header-actions { gap:4px; }
+  .header-tools .btn { padding-inline:8px; }
+  .header-tools .trainer-skin { width:44px; min-width:44px; }
+  .header:has(.trainer-trigger:not([hidden])) .logo { gap:6px; }
+  .header:has(.trainer-trigger:not([hidden])) .logo h1 { display:none; }
+  .header:has(.trainer-trigger:not([hidden])) .logo small { display:block; font-weight:700; color:var(--text); }
+}
+.trainer-panel-head { padding:8px 10px 0 14px; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.trainer-panel-head h2 { font-size:16px; }
+.trainer-panel-tabs { display:flex; gap:5px; margin:0 12px 8px; padding:3px; border-radius:12px; background:var(--bg); }
+.trainer-panel-tabs .btn { flex:1; min-height:40px; padding:4px 8px; border-radius:9px; color:var(--text-2); background:transparent; }
+.trainer-panel-tabs [aria-pressed="true"] { color:var(--accent-ink); background:var(--surface); box-shadow:var(--shadow); }
+.trainer-range { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:0 14px 8px; font-size:13px; color:var(--text-2); }
+.trainer-range select { min-height:36px; width:auto; padding:4px 8px; }
+.trainer-panel-data { padding:0 12px 12px; overflow:auto; overscroll-behavior:contain; min-height:0; scrollbar-gutter:stable; }
+.trainer-panel-data p { padding:4px 2px; margin-bottom:7px; color:var(--text-2); font-size:12px; line-height:1.4; }
+.trainer-summary { display:grid; gap:8px; }
+.trainer-person { padding:10px 11px; border:1px solid var(--border); border-radius:13px; }
+.trainer-person-head { display:flex; align-items:center; gap:7px; flex-wrap:wrap; margin-bottom:8px; }
+.trainer-person-name { font:inherit; font-size:14px; font-weight:800; color:var(--accent-ink); text-align:left; background:none; border:0; cursor:pointer; padding:3px 0; overflow-wrap:anywhere; }
+.trainer-person-head small { color:var(--text-2); font-size:11px; }
+.trainer-metrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+.trainer-metrics > div { padding:7px 8px; border-radius:9px; background:var(--tint-soft); }
+.trainer-metrics .trainer-wide { grid-column:1 / -1; }
+.trainer-metrics dt, .trainer-feed-detail { color:var(--text-2); font-size:11.5px; }
+.trainer-metrics dd { margin-top:2px; font-size:13px; line-height:1.35; font-weight:700; overflow-wrap:anywhere; }
+.trainer-metrics dd small { display:block; margin-top:2px; color:var(--text-2); font-size:11.5px; font-weight:400; }
+.trainer-feed { list-style:none; display:grid; gap:5px; }
+.trainer-feed-entry { width:100%; display:grid; grid-template-columns:1fr auto; gap:4px 10px; padding:8px 10px; border:1px solid var(--border); border-radius:11px; background:var(--tint-soft); color:var(--text); font:inherit; font-size:12px; line-height:1.35; text-align:left; cursor:pointer; }
+.trainer-feed-entry:hover, .trainer-person-name:hover { background:var(--tint); }
+.trainer-feed-entry strong { min-width:0; overflow-wrap:anywhere; }
+.trainer-feed-entry time { color:var(--text-2); font-size:11px; text-align:right; }
+.trainer-feed-detail { grid-column:1 / -1; }
+.trainer-feed-more { width:100%; margin-top:9px; }
+
 </style>
 </head>
 <body>
@@ -695,7 +746,24 @@ html.male.red { background:#0B0304; }   /* фон под статус-баром
       <small id="hdrSub"></small>
     </div>
   </div>
-  <div class="header-actions" id="hdrActions"></div>
+  <div class="header-tools">
+    <div class="header-actions" id="hdrActions"></div>
+    <button type="button" class="btn trainer-trigger" id="trainerOverviewToggle" aria-controls="trainerOverview" aria-expanded="false" hidden>Обзор</button>
+  </div>
+  <aside class="trainer-panel" id="trainerOverview" aria-labelledby="trainerOverviewTitle" hidden>
+    <div class="trainer-panel-head">
+      <h2 id="trainerOverviewTitle">Обзор клиентов</h2>
+      <button type="button" class="ic-btn" id="trainerOverviewClose" aria-label="Свернуть обзор">✕</button>
+    </div>
+    <div class="trainer-panel-tabs" id="trainerOverviewTabs" role="group" aria-label="Раздел обзора">
+      <button type="button" class="btn" data-overview="summary" aria-pressed="true">Статистика</button>
+      <button type="button" class="btn" data-overview="feed" aria-pressed="false">Лента записей</button>
+    </div>
+    <label class="trainer-range" id="trainerOverviewRange">Период
+      <select id="trainerOverviewDays"><option value="7">Последние 7 дней</option><option value="30">Последние 30 дней</option></select>
+    </label>
+    <div class="trainer-panel-data" id="trainerOverviewData"></div>
+  </aside>
 </header>
 
 <div id="app"></div>
@@ -1097,7 +1165,7 @@ html.male.red { background:#0B0304; }   /* фон под статус-баром
    Вставьте сюда конфиг из Firebase Console вместо пустого объекта:
    const FIREBASE_CONFIG = { apiKey:"...", authDomain:"...", projectId:"...", ... };
    =========================================================== */
-const APP_VERSION = 'v72';
+const APP_VERSION = 'v73';
 // id базы Firestore. Если в Firebase Console база называется (default) — поставьте '(default)'.
 // У вас база называется 'default', поэтому так:
 const FIRESTORE_DB_ID = 'default';
@@ -1130,7 +1198,10 @@ const DB = {
     }
   },
   _ls() { return JSON.parse(localStorage.getItem('ftData') || '{"admin":null,"clients":{}}'); },
-  _save(d) { localStorage.setItem('ftData', JSON.stringify(d)); },
+  _save(d) {
+    localStorage.setItem('ftData', JSON.stringify(d));
+    window.dispatchEvent(new Event('ft-data-saved'));
+  },
   _cl(d, token) { return d.clients[token] || (d.clients[token] = { profile:null, workouts:[], logs:[] }); },
 
   async getAdmin(secret) {
@@ -1171,6 +1242,33 @@ const DB = {
   async deleteSub(token, sub, id) {
     if (this.mode === 'local') { const d = this._ls(); const c = this._cl(d, token); c[sub] = c[sub].filter(x => x.id !== id); this._save(d); return; }
     await fb.deleteDoc(fb.doc(fb.db, 'clients', token, sub, id));
+  },
+  watchOverview(token, onData) {
+    if (this.mode === 'local') {
+      const load = () => {
+        try {
+          const client = this._ls().clients[token];
+          onData('profile', client?.profile || null);
+          onData('logs', client?.logs || []);
+        } catch (error) {
+          onData('profile', null, error);
+          onData('logs', null, error);
+        }
+      };
+      const onStorage = event => { if (event.key === 'ftData' || event.key === null) load(); };
+      window.addEventListener('ft-data-saved', load);
+      window.addEventListener('storage', onStorage);
+      load();
+      return () => {
+        window.removeEventListener('ft-data-saved', load);
+        window.removeEventListener('storage', onStorage);
+      };
+    }
+    const profile = fb.doc(fb.db, 'clients', token);
+    const logs = fb.collection(fb.db, 'clients', token, 'logs');
+    const stopProfile = fb.onSnapshot(profile, snap => onData('profile', snap.exists() ? snap.data() : null), error => onData('profile', null, error));
+    const stopLogs = fb.onSnapshot(logs, snap => onData('logs', snap.docs.map(doc => ({ id: doc.id, ...doc.data() }))), error => onData('logs', null, error));
+    return () => { stopProfile(); stopLogs(); };
   },
   watchLogs(token, cb) {
     if (this.mode === 'local') { this.listSub(token, 'logs').then(cb); return () => {}; }
@@ -1402,6 +1500,7 @@ async function main() {
 }
 
 function renderError(msg) {
+  if (!S.admin) showTrainerOverviewAccess(false);
   $('app').innerHTML = `<div class="welcome"><div class="logo-icon">⚠️</div><h2>Что-то пошло не так</h2><p>${esc(msg)}</p></div>`;
 }
 // клиентка в архиве — закрытый доступ к программе и дневнику
@@ -1473,6 +1572,7 @@ async function createSpace() {
 
 /* ================= ГЛАВНАЯ (ТРЕНЕР) ================= */
 async function renderHome() {
+  showTrainerOverviewAccess(!!(S.isTrainer && S.admin));
   if (S.unsubLogs) { S.unsubLogs(); S.unsubLogs = null; }
   S.clientToken = null;
   $('hdrTitle').textContent = 'Дневник тренировок';
@@ -1549,7 +1649,7 @@ async function saveSick() {
   const symptoms = $('skSymptoms').value.trim();
   const arr = sickAll().slice();
   const i = arr.findIndex(x => x.date === date);
-  if (i >= 0) arr[i] = { date, symptoms }; else arr.push({ date, symptoms });
+  if (i >= 0) arr[i] = { ...arr[i], symptoms }; else arr.push({ ...diaryEntrySource(), date, symptoms });
   const patch = { sick: arr, lastLogAt: Date.now() };
   await DB.setClient(S.clientToken, patch);
   S.profile.sick = arr; S.profile.lastLogAt = patch.lastLogAt;
@@ -1563,6 +1663,7 @@ async function removeSick() {
   closeModal('sickModal'); renderTab(); toast('Снято');
 }
 function drawHome() {
+  syncTrainerOverview();
   setTheme(false); // список тренера — нейтральная (розовая) тема
   const all = (S.admin.clients || []);
   const q = S.search.trim().toLowerCase();
@@ -1760,12 +1861,14 @@ function openChangelog() {
 }
 
 function renderClient() {
+  showTrainerOverviewAccess(!!(S.isTrainer && S.admin));
+  syncTrainerOverview();
   const p = S.profile;
   applyGenderTheme();
   $('hdrTitle').textContent = S.isTrainer ? 'Дневник тренировок' : `Привет, ${p.name}!`;
   $('hdrSub').textContent = S.isTrainer ? 'Кабинет тренера' : 'Твой дневник тренировок';
   const skinBtn = (S.isTrainer && isMale())
-    ? `<button class="btn btn-ghost" title="Переключить тему (синяя ↔ красная)" onclick="toggleMaleSkin()">${maleSkin() === 'red' ? '🔴' : '🔵'} Тема</button>`
+    ? `<button class="btn btn-ghost trainer-skin" title="Переключить тему (синяя ↔ красная)" onclick="toggleMaleSkin()">${maleSkin() === 'red' ? '🔴' : '🔵'}</button>`
     : '';
   $('hdrActions').innerHTML = S.isTrainer ? `${skinBtn}<button class="btn btn-ghost" onclick="renderHome()">← Все клиентки</button>` : '';
 
@@ -2085,10 +2188,14 @@ async function togglePeriod(iso) {
   const had = periods.includes(iso);
   if (had) periods = periods.filter(x => x !== iso);
   else periods.push(iso);
-  const patch = { periods };
-  if (!had) patch.lastLogAt = Date.now(); // чтобы у тренера отметилась «новая запись»
+  const periodEntrySources = trainerList(S.profile, 'periodEntrySources').filter(entry => entry.date !== iso);
+  const source = !had ? diaryEntrySource() : null;
+  if (source) periodEntrySources.push({ date: iso, ...source });
+  const patch = { periods, periodEntrySources };
+  if (source) patch.lastLogAt = source.createdAt;
   await DB.setClient(S.clientToken, patch);
   S.profile.periods = periods;
+  S.profile.periodEntrySources = periodEntrySources;
   if (!had) S.profile.lastLogAt = patch.lastLogAt;
   closeModal('dayModal'); renderTab(); toast(had ? 'Снято' : 'Отмечено 🩸');
 }
@@ -2205,7 +2312,7 @@ async function saveStepModal() {
   const arr = [...stepsAll()];
   if (count) {
     if (editStepId) { const i = arr.findIndex(x => x.id === editStepId); if (i >= 0) arr[i] = { ...arr[i], date, count }; }
-    else arr.push({ id: genId(), createdAt: Date.now(), date, count });
+    else arr.push({ id: genId(), ...diaryEntrySource(), date, count });
   }
   await DB.setClient(S.clientToken, { steps: arr, stepsGoal: goal });
   S.profile.steps = arr; S.profile.stepsGoal = goal;
@@ -3409,7 +3516,7 @@ async function saveActivityModal() {
       comment: $('actNote').value.trim(), videoUrl: '', logType: 'cardio',
       cardio: { type, duration: $('actDur').value.trim(), distance: $('actDist').value.trim(), pulse: $('actPulse').value.trim() }
     };
-    if (!S.editLogId) data.createdAt = Date.now();
+    if (!S.editLogId) Object.assign(data, diaryEntrySource());
     const savedId = await DB.saveSub(S.clientToken, 'logs', S.editLogId, data);
     S.editLogId = savedId;
     await DB.setClient(S.clientToken, { lastLogAt: Date.now(), lastLogDate: date });
@@ -3636,7 +3743,7 @@ async function saveLogModal() {
       logType: logMode,
       cardio
     };
-    if (!S.editLogId) data.createdAt = Date.now();
+    if (!S.editLogId) Object.assign(data, diaryEntrySource());
     const savedId = await DB.saveSub(S.clientToken, 'logs', S.editLogId, data);
     S.editLogId = savedId; // повторное «Сохранить» обновит эту же запись, а не создаст новую
     // сон/настроение — в общие трекеры (синхрон с отдельными кнопками и графиком)
@@ -3646,12 +3753,12 @@ async function saveLogModal() {
       const moodVal = $('lMood').value;
       if (sleepVal) {
         const arr = [...sleepAll()]; const i = arr.findIndex(x => x.date === date);
-        if (i >= 0) arr[i] = { ...arr[i], hours: sleepVal }; else arr.push({ id: genId(), createdAt: Date.now(), date, hours: sleepVal });
+        if (i >= 0) arr[i] = { ...arr[i], hours: sleepVal }; else arr.push({ id: genId(), ...diaryEntrySource(), date, hours: sleepVal });
         S.profile.sleep = arr; patch.sleep = arr;
       }
       if (moodVal) {
         const arr = [...moodAll()]; const i = arr.findIndex(x => x.date === date);
-        if (i >= 0) arr[i] = { ...arr[i], score: moodVal }; else arr.push({ id: genId(), createdAt: Date.now(), date, score: moodVal });
+        if (i >= 0) arr[i] = { ...arr[i], score: moodVal }; else arr.push({ id: genId(), ...diaryEntrySource(), date, score: moodVal });
         S.profile.mood = arr; patch.mood = arr;
       }
     }
@@ -3961,7 +4068,7 @@ async function saveMeasureModal() {
     const i = arr.findIndex(x => x.id === editMeasureId);
     if (i >= 0) arr[i] = { ...arr[i], ...rec };
   } else {
-    rec.id = genId(); rec.createdAt = Date.now();
+    Object.assign(rec, diaryEntrySource(), { id: genId() });
     arr.push(rec);
   }
   await DB.setClient(S.clientToken, { measurements: arr });
@@ -4076,7 +4183,7 @@ async function saveNutriModal() {
     const i = arr.findIndex(x => x.id === editNutriId);
     if (i >= 0) arr[i] = { ...arr[i], ...rec };
   } else {
-    rec.id = genId(); rec.createdAt = Date.now();
+    Object.assign(rec, diaryEntrySource(), { id: genId() });
     arr.push(rec);
   }
   await DB.setClient(S.clientToken, { nutrition: arr });
@@ -4126,7 +4233,7 @@ async function doImportNutri() {
   parsed.forEach(p => {
     const i = arr.findIndex(x => x.date === p.date);
     if (i >= 0) { arr[i] = { ...arr[i], calories: p.calories, protein: p.protein, fat: p.fat, carbs: p.carbs }; updated++; }
-    else { arr.push({ id: genId(), createdAt: Date.now(), ...p }); added++; }
+    else { arr.push({ id: genId(), ...diaryEntrySource(), ...p }); added++; }
   });
   await DB.setClient(S.clientToken, { nutrition: arr });
   S.profile.nutrition = arr;
@@ -4205,7 +4312,7 @@ async function saveSleepModal() {
     const i = arr.findIndex(x => x.id === editSleepId);
     if (i >= 0) arr[i] = { ...arr[i], date, hours };
   } else {
-    arr.push({ id: genId(), createdAt: Date.now(), date, hours });
+    arr.push({ id: genId(), ...diaryEntrySource(), date, hours });
   }
   await DB.setClient(S.clientToken, { sleep: arr });
   S.profile.sleep = arr;
@@ -4301,7 +4408,7 @@ async function saveMoodModal() {
     const i = arr.findIndex(x => x.id === editMoodId);
     if (i >= 0) arr[i] = { ...arr[i], date, score };
   } else {
-    arr.push({ id: genId(), createdAt: Date.now(), date, score });
+    arr.push({ id: genId(), ...diaryEntrySource(), date, score });
   }
   await DB.setClient(S.clientToken, { mood: arr });
   S.profile.mood = arr;
@@ -4555,6 +4662,265 @@ async function saveNotes() {
   toast('Заметки сохранены');
 }
 
+/* ================= ОБЗОР ТРЕНЕРА ================= */
+const trainerOverview = {
+  view: 'summary', days: 7, limit: 30, clients: new Map(), markup: '', pendingRender: false
+};
+const trainerNumber = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 });
+const trainerTime = new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit' });
+
+function diaryEntrySource() {
+  return { createdAt: Date.now(), createdByTrainer: S.isTrainer };
+}
+
+function showTrainerOverviewAccess(show) {
+  $('trainerOverviewToggle').hidden = !show;
+  if (!show) toggleTrainerOverview(false);
+}
+
+function toggleTrainerOverview(open) {
+  const panel = $('trainerOverview');
+  const button = $('trainerOverviewToggle');
+  if (open && (!S.isTrainer || !S.admin)) return;
+  panel.hidden = !open;
+  button.setAttribute('aria-expanded', String(open));
+  if (open) {
+    syncTrainerOverview();
+    panel.querySelector('[aria-pressed="true"]').focus();
+  } else {
+    const returnFocus = panel.contains(document.activeElement);
+    trainerOverview.clients.forEach(client => client.stop());
+    trainerOverview.clients.clear();
+    trainerOverview.markup = '';
+    $('trainerOverviewData').replaceChildren();
+    if (returnFocus && !button.hidden) button.focus();
+  }
+}
+
+function syncTrainerOverview() {
+  if ($('trainerOverview').hidden || !S.isTrainer || !S.admin) return;
+  const roster = S.admin.clients || [];
+  const clients = trainerOverview.clients;
+  const tokens = new Set(roster.map(client => client.token));
+  clients.forEach((client, token) => {
+    if (tokens.has(token)) return;
+    client.stop();
+    clients.delete(token);
+  });
+  roster.forEach(({ token }) => {
+    if (clients.has(token)) return;
+    const client = { loading: new Set(['profile', 'logs']), errors: new Set() };
+    clients.set(token, client);
+    client.stop = DB.watchOverview(token, (field, data, error) => {
+      if (clients.get(token) !== client) return;
+      client.loading.delete(field);
+      if (error) client.errors.add(field);
+      else {
+        client.errors.delete(field);
+        client[field] = data;
+        if (field === 'profile' && data) S.profiles[token] = data;
+      }
+      if (trainerOverview.pendingRender) return;
+      trainerOverview.pendingRender = true;
+      requestAnimationFrame(() => {
+        trainerOverview.pendingRender = false;
+        drawTrainerOverview();
+      });
+    });
+  });
+  drawTrainerOverview();
+}
+
+function trainerList(profile, field) {
+  return Array.isArray(profile[field]) ? profile[field] : [];
+}
+
+function trainerValue(value) {
+  const raw = String(value ?? '').trim().replace(/\s/g, '').replace(',', '.');
+  if (!/^\d+(\.\d+)?$/.test(raw)) return null;
+  const number = Number(raw);
+  return Number.isFinite(number) ? number : null;
+}
+
+function trainerDate(date) {
+  return typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date));
+}
+
+function trainerDailyStats(list, field, start, end) {
+  const days = new Map();
+  for (const item of list) {
+    if (!item || !trainerDate(item.date) || item.date > end) continue;
+    const value = trainerValue(item[field]);
+    if (value === null) continue;
+    const previous = days.get(item.date);
+    if (!previous || (item.createdAt || 0) >= (previous.createdAt || 0)) {
+      days.set(item.date, { value, date: item.date, createdAt: item.createdAt });
+    }
+  }
+  const sorted = [...days.values()].sort((a, b) => b.date.localeCompare(a.date));
+  const included = sorted.filter(item => item.date >= start);
+  const average = included.length ? included.reduce((sum, item) => sum + item.value, 0) / included.length : null;
+  return { latest: sorted[0], average, count: included.length };
+}
+
+function trainerSleep(profile, logs) {
+  const entries = trainerList(profile, 'sleep');
+  const trackedDays = new Set(entries.filter(item => item && trainerValue(item.hours) !== null).map(item => item.date));
+  return entries.concat(logs.filter(log => !trackedDays.has(log.date) && trainerValue(log.sleep) !== null)
+    .map(log => ({ date: log.date, hours: log.sleep, createdAt: log.createdAt, createdByTrainer: log.createdByTrainer })));
+}
+
+function trainerMetric(label, value, detail = '', wide = false) {
+  return `<div${wide ? ' class="trainer-wide"' : ''}><dt>${label}</dt><dd>${value}${detail ? `<small>${detail}</small>` : ''}</dd></div>`;
+}
+
+function trainerStatMetric(label, stats, unit) {
+  if (!stats.latest) return trainerMetric(label, 'Нет записей');
+  const recent = `${trainerNumber.format(stats.latest.value)}${unit} · ${esc(fmtDate(stats.latest.date))}`;
+  if (stats.average === null) return trainerMetric(label, recent, 'За выбранный период записей нет');
+  return trainerMetric(label, `${trainerNumber.format(stats.average)}${unit} в среднем`, `${stats.count} дн. · последнее: ${recent}`);
+}
+
+function trainerSummaryProfile(profile, logs, start, end) {
+  const steps = trainerDailyStats(trainerList(profile, 'steps'), 'count', start, end);
+  const sleep = trainerDailyStats(trainerSleep(profile, logs), 'hours', start, end);
+  let metrics = trainerStatMetric('Шаги', steps, '') + trainerStatMetric('Сон', sleep, ' ч');
+  if (profile.gender !== 'm') {
+    const dates = [...new Set(trainerList(profile, 'periods').filter(date => trainerDate(date) && date <= end))];
+    const latest = groupPeriods(dates).at(-1);
+    const startLabel = latest ? esc(fmtDate(latest.startIso)) : '';
+    const range = latest && latest.len > 1 ? `${startLabel} – ${esc(fmtDate(latest.endIso))}` : startLabel;
+    metrics += trainerMetric('Цикл · последние месячные', latest ? range : 'Нет отметок', latest ? `${latest.len} дн. отмечено` : '', true);
+  }
+  const nutrition = NUTRITION_FIELDS.map(field => ({ ...field, ...trainerDailyStats(trainerList(profile, 'nutrition'), field.key, start, end) }));
+  if (nutrition.some(field => field.average !== null)) {
+    const values = nutrition.filter(field => field.average !== null).map(field => `${field.label} ${trainerNumber.format(field.average)} ${field.unit} (${field.count} дн.)`);
+    metrics += trainerMetric('КБЖУ в среднем за день', values.join(' · '), '', true);
+  } else {
+    const latest = nutrition.map(field => field.latest?.date || '').sort().at(-1);
+    if (latest) metrics += trainerMetric('КБЖУ', `Последняя запись ${esc(fmtDate(latest))}`, 'За выбранный период записей нет', true);
+  }
+  return `<dl class="trainer-metrics">${metrics}</dl>`;
+}
+
+function trainerOverviewFeed(roster) {
+  const events = [];
+  for (const person of roster) {
+    const data = trainerOverview.clients.get(person.token);
+    const profile = data?.profile || {};
+    const logs = data?.logs || [];
+    const push = (entry, name, tab) => {
+      if (!entry || entry.createdByTrainer || !trainerDate(entry.date)) return;
+      const createdAt = Number(entry.createdAt);
+      const timestamp = Number.isFinite(createdAt) && createdAt > 0 && Number.isFinite(new Date(createdAt).getTime()) ? createdAt : null;
+      const sortAt = timestamp ?? new Date(`${entry.date}T00:00:00`).getTime();
+      events.push({ person, name, tab, date: entry.date, timestamp, sortAt });
+    };
+    const groups = [
+      [trainerList(profile, 'steps'), 'Запись о шагах', 'steps'],
+      [trainerSleep(profile, logs), 'Запись о сне', 'sleep'],
+      [trainerList(profile, 'nutrition').filter(entry => entry && NUTRITION_FIELDS.some(field => trainerValue(entry[field.key]) !== null)), 'Запись КБЖУ', 'nutrition'],
+      [trainerList(profile, 'mood'), 'Отметка настроения', 'mood'],
+      [trainerList(profile, 'measurements'), 'Замеры', 'measures'],
+      [trainerList(profile, 'sick'), 'Отметка о болезни', 'home']
+    ];
+    groups.forEach(([entries, name, tab]) => entries.forEach(entry => push(entry, name, tab)));
+    if (profile.gender !== 'm') {
+      const sources = new Map(trainerList(profile, 'periodEntrySources').map(entry => [entry.date, entry]));
+      new Set(trainerList(profile, 'periods')).forEach(date => {
+        push({ ...sources.get(date), date }, 'Отметка цикла', 'cycle');
+      });
+    }
+    logs.forEach(log => {
+      const name = log.logType === 'diary' ? 'Заметка о дне' : log.logType === 'cardio' || (!isStrengthLog(log) && log.cardio?.type) ? 'Кардио' : 'Тренировка';
+      push(log, name, 'journal');
+    });
+  }
+  return events.sort((a, b) => b.sortAt - a.sortAt);
+}
+
+function drawTrainerOverview() {
+  if ($('trainerOverview').hidden || !S.admin) return;
+  const roster = S.admin.clients || [];
+  const data = $('trainerOverviewData');
+  const clients = [...trainerOverview.clients.values()];
+  const loading = clients.some(client => client.loading.size);
+  const errors = clients.some(client => client.errors.size);
+  let html = '';
+  if (loading) html += '<p role="status">Загружаю записи…</p>';
+  if (errors) html += '<p role="status">Часть записей недоступна. Откройте «Обзор» снова, чтобы повторить загрузку.</p>';
+  if (!roster.length) html += '<p>Клиентов пока нет.</p>';
+  else if (trainerOverview.view === 'summary') {
+    const end = todayISO();
+    const startDate = new Date(`${end}T12:00:00`);
+    startDate.setDate(startDate.getDate() - trainerOverview.days + 1);
+    const start = isoOf(startDate);
+    html += `<p>${esc(fmtDate(start))} – ${esc(fmtDate(end))}. Средние по заполненным дням.</p>`;
+    html += `<div class="trainer-summary">${[...roster].sort((a, b) => Number(!!a.archived) - Number(!!b.archived)).map(person => {
+      const client = trainerOverview.clients.get(person.token);
+      return `<article class="trainer-person"><div class="trainer-person-head"><button type="button" class="trainer-person-name" data-person="${esc(person.token)}">${esc(person.name)}</button>${person.archived ? '<small>Архив</small>' : ''}</div>
+        ${client?.profile ? trainerSummaryProfile(client.profile, client.logs || [], start, end) : `<p>${client?.loading.has('profile') ? 'Загружаю…' : 'Профиль недоступен'}</p>`}</article>`;
+    }).join('')}</div>`;
+  } else {
+    const feed = trainerOverviewFeed(roster);
+    if (!feed.length && !loading && !errors) html += '<p>Записей пока нет.</p>';
+    if (feed.length) {
+      html += `<ul class="trainer-feed">${feed.slice(0, trainerOverview.limit).map(event => {
+        const published = event.timestamp ? new Date(event.timestamp) : null;
+        const when = published ? `${fmtDate(isoOf(published))} · ${trainerTime.format(published)}` : fmtDate(event.date);
+        const detail = published ? `За ${fmtDate(event.date)}` : 'Дата записи в дневнике';
+        return `<li><button type="button" class="trainer-feed-entry" data-person="${esc(event.person.token)}" data-view="${event.tab}">
+          <strong>${esc(event.person.name)} · ${event.name}</strong><time datetime="${published ? published.toISOString() : event.date}">${esc(when)}</time>
+          <span class="trainer-feed-detail">${esc(detail)}</span></button></li>`;
+      }).join('')}</ul>`;
+      if (feed.length > trainerOverview.limit) html += '<button type="button" class="btn btn-ghost trainer-feed-more" id="trainerFeedMore">Ещё записи</button>';
+    }
+  }
+  if (trainerOverview.markup !== html) {
+    trainerOverview.markup = html;
+    data.innerHTML = html;
+  }
+}
+
+$('trainerOverviewToggle').addEventListener('click', () => toggleTrainerOverview($('trainerOverview').hidden));
+$('trainerOverviewClose').addEventListener('click', () => {
+  toggleTrainerOverview(false);
+  $('trainerOverviewToggle').focus();
+});
+$('trainerOverviewTabs').addEventListener('click', event => {
+  const tab = event.target.closest('[data-overview]');
+  if (!tab || trainerOverview.view === tab.dataset.overview) return;
+  trainerOverview.view = tab.dataset.overview;
+  $('trainerOverviewTabs').querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', String(button === tab)));
+  $('trainerOverviewRange').hidden = trainerOverview.view !== 'summary';
+  $('trainerOverviewData').scrollTop = 0;
+  drawTrainerOverview();
+});
+$('trainerOverviewDays').addEventListener('change', event => {
+  trainerOverview.days = Number(event.target.value);
+  $('trainerOverviewData').scrollTop = 0;
+  drawTrainerOverview();
+});
+$('trainerOverviewData').addEventListener('click', async event => {
+  if (event.target.id === 'trainerFeedMore') {
+    const firstNew = trainerOverview.limit;
+    trainerOverview.limit += 30;
+    drawTrainerOverview();
+    $('trainerOverviewData').querySelectorAll('.trainer-feed-entry')[firstNew]?.focus();
+    return;
+  }
+  const button = event.target.closest('[data-person]');
+  if (!button || !S.isTrainer) return;
+  try {
+    if (S.clientToken !== button.dataset.person) await openClientT(button.dataset.person);
+    if (button.dataset.view && S.clientToken === button.dataset.person) setTab(button.dataset.view);
+  } catch (error) {
+    console.error(error);
+    toast('Не удалось открыть карточку');
+  }
+});
+
+
 /* ================= ЭКСПОРТ В WINDOW (для onclick) ================= */
 Object.assign(window, {
   withBusy, toggleMaleSkin,
@@ -4591,6 +4957,10 @@ $('uiDlgLine').addEventListener('keydown', e => { if (e.key === 'Enter') { e.pre
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   if (_dlgResolve) { _dlgClose(false); return; } // иначе промис диалога повис бы навсегда
+  if (!document.querySelector('.overlay[style*="display: flex"]') && !$('trainerOverview').hidden) {
+    toggleTrainerOverview(false);
+    return;
+  }
   document.querySelectorAll('.overlay').forEach(o => o.style.display = 'none');
   syncScrollLock();
 });
